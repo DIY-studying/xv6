@@ -45,7 +45,7 @@ kvmmake(void)
 
   // map kernel stacks
   proc_mapstacks(kpgtbl);
-  
+
   return kpgtbl;
 }
 
@@ -142,7 +142,7 @@ mappages(pagetable_t pagetable, uint64 va, uint64 size, uint64 pa, int perm)
 
   if(size == 0)
     panic("mappages: size");
-  
+
   a = PGROUNDDOWN(va);
   last = PGROUNDDOWN(va + size - 1);
   for(;;){
@@ -333,7 +333,7 @@ void
 uvmclear(pagetable_t pagetable, uint64 va)
 {
   pte_t *pte;
-  
+
   pte = walk(pagetable, va, 0);
   if(pte == 0)
     panic("uvmclear");
@@ -431,4 +431,46 @@ copyinstr(pagetable_t pagetable, char *dst, uint64 srcva, uint64 max)
   } else {
     return -1;
   }
+}
+
+// vmprint helper function
+void rec_print(pagetable_t pgtbl,int level)
+{
+  char indent[level*3+2+1];
+  int index=0;
+  indent[index++]='.';
+  indent[index++]='.';
+  int loop=level;
+  while (loop!=0)
+  {
+    loop--;
+    indent[index++]=' ';
+    indent[index++]='.';
+    indent[index++]='.';
+  }
+  indent[index]=0;
+
+  for(int i=0;i<512;i++)
+  {
+
+    pte_t pte=pgtbl[i];
+    uint64 pa = PTE2PA(pte);
+
+    if (pte & PTE_V)
+    {
+      printf("%s%d: pte %p pa %p\n",indent,i,pte,pa);
+    }
+
+    if((pte & PTE_V) && (pte & (PTE_R|PTE_W|PTE_X)) == 0)
+    {
+      rec_print((pagetable_t)pa,level+1);
+    }
+  }
+
+}
+
+void vmprint(pagetable_t pgtbl)
+{
+  printf("page table %p\n",pgtbl);
+  rec_print(pgtbl,0);
 }

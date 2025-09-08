@@ -64,7 +64,17 @@ pgaccess_test()
   if (pgaccess(buf, 32, &abits) < 0)
     err("pgaccess failed");
   if (abits != ((1 << 1) | (1 << 2) | (1 << 30)))
+  {
+    for(int i=0;i<32;i++)
+    {
+      if(abits & (1<<i))
+        printf("1");
+      else
+        printf("0");
+    }
+    printf("\n");
     err("incorrect access bits set");
+  }
   free(buf);
   printf("pgaccess_test: OK\n");
 }

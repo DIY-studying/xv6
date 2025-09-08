@@ -46,7 +46,7 @@ sys_sbrk(void)
 
   if(argint(0, &n) < 0)
     return -1;
-  
+
   addr = myproc()->sz;
   if(growproc(n) < 0)
     return -1;
@@ -80,7 +80,32 @@ sys_sleep(void)
 int
 sys_pgaccess(void)
 {
-  // lab pgtbl: your code here.
+  uint64 va,buf;
+  int n;
+  struct proc* p=myproc();
+
+  if(argaddr(0,(uint64*)&va)<0 || argint(1,&n)<0 || argaddr(2,(uint64*)&buf) )
+    return -1;
+
+  if(n>32)
+  {
+    printf("page number n: %d must small than 32.",n);
+    return -1;
+  }
+
+  int bit=0;
+  for(int i=0;i<n;i++)
+  {
+    uint64 pgva=va+PGSIZE*i;
+    pte_t *pte = walk(p->pagetable,pgva,0);
+    if(*pte & PTE_A)
+    {
+      *pte=*pte & (~PTE_A);
+      bit=bit | 1<<i;
+    }
+  }
+  if(copyout(p->pagetable,buf,(char *)&bit,sizeof(bit))<0)
+    return -1;
   return 0;
 }
 #endif
